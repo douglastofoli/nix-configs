@@ -13,7 +13,10 @@ let
       };
 
       languagesToml = tomlFormat.generate "helix-languages.toml" {
-        language-server.elixir-ls.command = "elixir-ls";
+        language-server.expert = {
+          command = "expert";
+          args = [ "--stdio" ];
+        };
         language-server.nil.command = "nil";
         language-server.nixd.command = "nixd";
         language-server.graphql-language-service = {
@@ -33,7 +36,7 @@ let
               "ex"
               "exs"
             ];
-            language-servers = [ "elixir-ls" ];
+            language-servers = [ "expert" ];
             auto-format = true;
             formatter = {
               command = "mix";
@@ -48,7 +51,7 @@ let
           {
             name = "heex";
             file-types = [ "heex" ];
-            language-servers = [ "elixir-ls" ];
+            language-servers = [ "expert" ];
             auto-format = true;
             formatter = {
               command = "mix";
@@ -122,8 +125,10 @@ let
             --run 'if [ -n "''${HELIX_XDG_CONFIG_HOME_WAS_SET:-}" ]; then export XDG_CONFIG_HOME="$HELIX_ORIGINAL_XDG_CONFIG_HOME"; else unset XDG_CONFIG_HOME; fi'
         '';
 
-      # elixir-ls reads optional setup from $XDG_CONFIG_HOME/elixir_ls.
-      elixirLs = mkLspWrapper "elixir-ls" pkgs.elixir-ls;
+      # Expert stores engine builds under the user cache dir derived from
+      # XDG base directories. Restore the caller environment so wrapping
+      # Helix does not hide optional user config under $XDG_CONFIG_HOME.
+      expert = mkLspWrapper "expert" pkgs.beamPackages.expert;
       # nil and nixd evaluate Nix, which reads user settings from
       # $XDG_CONFIG_HOME/nix when XDG base directories are enabled.
       nil = mkLspWrapper "nil" pkgs.nil;
@@ -141,7 +146,7 @@ let
           --set XDG_CONFIG_HOME "${configHome}" \
           --suffix PATH : ${
             lib.makeBinPath [
-              elixirLs
+              expert
               elixir
               nil
               nixd

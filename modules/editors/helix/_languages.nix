@@ -29,24 +29,18 @@ in
   language = [
     {
       name = "elixir";
-      file-types = [
-        "ex"
-        "exs"
-      ];
       language-servers = [ "expert" ];
       auto-format = true;
       formatter = mixFormatter;
     }
     {
       name = "heex";
-      file-types = [ "heex" ];
       language-servers = [ "expert" ];
       auto-format = true;
       formatter = mixFormatter;
     }
     {
       name = "nix";
-      file-types = [ "nix" ];
       language-servers = [
         "nil"
         "nixd"
@@ -59,10 +53,6 @@ in
     }
     {
       name = "graphql";
-      file-types = [
-        "graphql"
-        "gql"
-      ];
       language-servers = [ "graphql-language-service" ];
       auto-format = true;
       formatter = {
@@ -77,7 +67,6 @@ in
     }
     {
       name = "sql";
-      file-types = [ "sql" ];
       language-servers = [ "sqls" ];
       auto-format = true;
       formatter.command = "sleek";

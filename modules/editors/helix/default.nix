@@ -8,6 +8,10 @@ let
       tomlFormat = pkgs.formats.toml { };
       elixir = pkgs.beamPackages.elixir;
 
+      configToml = tomlFormat.generate "helix-config.toml" {
+        theme = "dracula";
+      };
+
       languagesToml = tomlFormat.generate "helix-languages.toml" {
         language-server.elixir-ls.command = "elixir-ls";
 
@@ -48,10 +52,11 @@ let
         ];
       };
 
-      # Helix reads languages.toml from $XDG_CONFIG_HOME/helix. Link the
+      # Helix reads its configuration from $XDG_CONFIG_HOME/helix. Link the
       # packaged runtime beside it so grammar lookup still succeeds.
       configHome = pkgs.runCommand "helix-config-home" { } ''
         mkdir -p $out/helix
+        ln -s ${configToml} $out/helix/config.toml
         ln -s ${languagesToml} $out/helix/languages.toml
         ln -s ${pkgs.helix.runtime} $out/helix/runtime
       '';

@@ -12,6 +12,9 @@ assert app.type == "app";
 assert app.program == "${package}/bin/hx";
 assert
   package.passthru ? configHome && package.passthru ? languagesToml && package.passthru ? runtime;
+# Let Helix supply file patterns and keep EEx independent of HEEx formatting.
+assert builtins.all (lang: !(lang ? file-types)) languages;
+assert builtins.all (lang: lang.name != "eex" || !(lang.auto-format or false)) languages;
 assert formatterFor "elixir" == formatterFor "heex";
 assert (formatterFor "elixir").command == "mix";
 true

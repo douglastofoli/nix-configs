@@ -8,9 +8,14 @@ let
         # Helix runs in the document directory but supplies an editor-relative name.
         dir="$PWD"
         file="$dir/''${1##*/}"
-        while [ ! -f mix.exs ] && [ ! -f .formatter.exs ]; do
+        # Subdirectory formatters can depend on plugins from the enclosing project.
+        formatter_dir=
+        while [ ! -f mix.exs ]; do
+          if [ -z "$formatter_dir" ] && [ -f .formatter.exs ]; then
+            formatter_dir="$PWD"
+          fi
           if [ "$PWD" = / ]; then
-            cd "$dir"
+            cd "''${formatter_dir:-$dir}"
             break
           fi
           cd ..

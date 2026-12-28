@@ -35,7 +35,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check("elixir", root / "loose", "loose/example.ex")
     (root / ".formatter.exs").touch()
     check("elixir", root, "lib/scripts/example.exs")
+    web = root / "lib/web"
+    web.mkdir()
+    (root / ".formatter.exs").write_text('[subdirectories: ["lib/web"]]')
+    (web / ".formatter.exs").write_text("[plugins: [Phoenix.LiveView.HTMLFormatter]]")
+    check("heex", web, "lib/web/live/page.heex")
     (root / "mix.exs").touch()
+    check("heex", root, "lib/web/live/page.heex")
     check("elixir", root, "lib/nested/example.ex")
     app = root / "apps/web"
     app.mkdir(parents=True)

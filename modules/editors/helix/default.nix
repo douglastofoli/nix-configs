@@ -14,6 +14,17 @@ let
 
       languagesToml = tomlFormat.generate "helix-languages.toml" {
         language-server.elixir-ls.command = "elixir-ls";
+        language-server.nil.command = "nil";
+        language-server.nixd.command = "nixd";
+        language-server.graphql-language-service = {
+          command = "graphql-lsp";
+          args = [
+            "server"
+            "-m"
+            "stream"
+          ];
+        };
+        language-server.sqls.command = "sqls";
 
         language = [
           {
@@ -49,6 +60,44 @@ let
               ];
             };
           }
+          {
+            name = "nix";
+            file-types = [ "nix" ];
+            language-servers = [
+              "nil"
+              "nixd"
+            ];
+            auto-format = true;
+            formatter = {
+              command = "nixfmt";
+              args = [ "-" ];
+            };
+          }
+          {
+            name = "graphql";
+            file-types = [
+              "graphql"
+              "gql"
+            ];
+            language-servers = [ "graphql-language-service" ];
+            auto-format = true;
+            formatter = {
+              command = "prettier";
+              args = [
+                "--parser"
+                "graphql"
+                "--stdin-filepath"
+                "%{buffer_name}"
+              ];
+            };
+          }
+          {
+            name = "sql";
+            file-types = [ "sql" ];
+            language-servers = [ "sqls" ];
+            auto-format = true;
+            formatter.command = "sleek";
+          }
         ];
       };
 
@@ -61,15 +110,26 @@ let
         ln -s ${pkgs.helix.runtime} $out/helix/runtime
       '';
 
+      # Restore the caller environment so wrapping Helix does not hide
+      # optional user config under $XDG_CONFIG_HOME.
+      mkLspWrapper =
+        name: pkg:
+        pkgs.runCommand "${name}-for-helix" {
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+        } ''
+          mkdir -p $out/bin
+          makeWrapper ${lib.getExe pkg} $out/bin/${name} \
+            --run 'if [ -n "''${HELIX_XDG_CONFIG_HOME_WAS_SET:-}" ]; then export XDG_CONFIG_HOME="$HELIX_ORIGINAL_XDG_CONFIG_HOME"; else unset XDG_CONFIG_HOME; fi'
+        '';
+
       # elixir-ls reads optional setup from $XDG_CONFIG_HOME/elixir_ls.
-      # Restore the caller environment so wrapping Helix does not hide it.
-      elixirLs = pkgs.runCommand "elixir-ls-for-helix" {
-        nativeBuildInputs = [ pkgs.makeWrapper ];
-      } ''
-        mkdir -p $out/bin
-        makeWrapper ${lib.getExe pkgs.elixir-ls} $out/bin/elixir-ls \
-          --run 'if [ -n "''${HELIX_XDG_CONFIG_HOME_WAS_SET:-}" ]; then export XDG_CONFIG_HOME="$HELIX_ORIGINAL_XDG_CONFIG_HOME"; else unset XDG_CONFIG_HOME; fi'
-      '';
+      elixirLs = mkLspWrapper "elixir-ls" pkgs.elixir-ls;
+      # nil and nixd evaluate Nix, which reads user settings from
+      # $XDG_CONFIG_HOME/nix when XDG base directories are enabled.
+      nil = mkLspWrapper "nil" pkgs.nil;
+      nixd = mkLspWrapper "nixd" pkgs.nixd;
+      # sqls reads $XDG_CONFIG_HOME/sqls/config.yml.
+      sqls = mkLspWrapper "sqls" pkgs.sqls;
     in
     pkgs.symlinkJoin {
       name = "helix-${pkgs.helix.version}";
@@ -83,6 +143,13 @@ let
             lib.makeBinPath [
               elixirLs
               elixir
+              nil
+              nixd
+              pkgs.nixfmt
+              pkgs.graphql-language-service-cli
+              pkgs.prettier
+              sqls
+              pkgs.sleek
             ]
           }
       '';

@@ -1,11 +1,24 @@
 let
   mixFormatter = {
-    command = "mix";
+    command = "sh";
     args = [
-      "format"
-      "--stdin-filename"
+      "-c"
+      ''
+        set -e
+        # Helix runs in the document directory but supplies an editor-relative name.
+        dir="$PWD"
+        file="$dir/''${1##*/}"
+        while [ ! -f mix.exs ] && [ ! -f .formatter.exs ]; do
+          if [ "$PWD" = / ]; then
+            cd "$dir"
+            break
+          fi
+          cd ..
+        done
+        exec mix format --stdin-filename "$file" -
+      ''
+      "helix-mix-format"
       "%{buffer_name}"
-      "-"
     ];
   };
 in

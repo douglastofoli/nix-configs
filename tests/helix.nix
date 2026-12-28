@@ -16,5 +16,5 @@ assert
 assert builtins.all (lang: !(lang ? file-types)) languages;
 assert builtins.all (lang: lang.name != "eex" || !(lang.auto-format or false)) languages;
 assert formatterFor "elixir" == formatterFor "heex";
-assert (formatterFor "elixir").command == "mix";
+assert builtins.elem "%{buffer_name}" (formatterFor "elixir").args;
 true

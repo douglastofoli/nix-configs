@@ -29,6 +29,7 @@ in
       waybar
 
       neovim
+      helix
 
       git
       virtualisation
